@@ -25,7 +25,7 @@ createRoot(document.getElementById("root")!).render(
       <ConfigProvider locale={ruRU}>
         <Layout>
           <Layout.Header>
-            <div className="logo">Light Billing v1.0</div>
+            <div className="logo">Light Billing v{import.meta.env.VITE_APP_VERSION}</div>
           </Layout.Header>
           <Layout>
             <Layout.Sider>
