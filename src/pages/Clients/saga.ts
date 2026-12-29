@@ -1,3 +1,4 @@
+import { readList } from '../../utils/list'
 import { call, put, takeEvery, select, takeLatest } from 'redux-saga/effects'
 import { actionNames } from './store'
 import { actionNames as globalActionNames } from '../../reducer'
@@ -30,21 +31,14 @@ export default {
 function* getList(action: IAction<Payload>): Generator<unknown, void, any> {
   try {
     const {
-      [pageName]: { page, pageSize, filter, sort }
+      [pageName]: { filter, sort }
     }: IStore = yield select()
 
-    const res = yield call(rest.getList, {
-      skip: pageSize * (page - 1),
-      limit: pageSize,
-      sort,
-      filter
-    })
-
-    yield put({
-      type: actionNames.getListSucceed,
-      payload: res.data
-    })
+    yield put({type:actionNames.listLoading})
+    const payload = yield call(readList,rest.getList,filter,sort)
+    yield put({type:actionNames.getListSucceed,payload})
   } catch (err) {
+    yield put({type:actionNames.listFailed})
     yield put({ type: globalActionNames.showError, payload: err })
   }
 }

@@ -1,42 +1,29 @@
-import * as React from 'react'
+import Report from '../Payments'
 import { Button, Popconfirm, notification } from 'antd'
 import http from '../../utils/http'
 
-export default () => {
+export default function Accruals() {
   return (
-    <div
-      style={{
-        padding: '16px'
-      }}
-    >
-      <Popconfirm
-        placement="bottomRight"
-        title={'Вы уверены?'}
-        onConfirm={() => {
-          http
-            .patch('/api/Payment/WithdrawMonthlyFee')
-            .then(() => {
-              notification.success({
-                placement: 'bottomRight',
-                message: 'Успех',
-                description: 'Абонентская плата списана'
-              })
-            })
-            .catch(() => {
-              notification.error({
-                placement: 'bottomRight',
-                message: 'Ошибка',
-                description: 'Абонентская плата не списана'
-              })
-            })
-        }}
-        okText="Да"
-        cancelText="Нет"
-      >
-        <Button danger size="large">
-          Списать месячную абонентскую плату
-        </Button>
-      </Popconfirm>
-    </div>
+    <Report
+      action={(refresh) => (
+        <Popconfirm
+          placement="bottomRight"
+          title="Списать месячную абонентскую плату у всех абонентов?"
+          okText="Да"
+          cancelText="Нет"
+          onConfirm={async () => {
+            try {
+              await http.patch('/api/Payment/WithdrawMonthlyFee')
+              notification.success({ placement: 'bottomRight', message: 'Абонентская плата списана' })
+              refresh()
+            } catch {
+              notification.error({ placement: 'bottomRight', message: 'Абонентская плата не списана' })
+            }
+          }}
+        >
+          <Button type="primary">Списать абонентскую плату</Button>
+        </Popconfirm>
+      )}
+    />
   )
 }

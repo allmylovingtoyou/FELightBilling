@@ -17,6 +17,8 @@ export type Sort<T> = {
 
 export interface IPageStore<T> {
   list: T[]
+  loading?: boolean
+  loadFailed?: boolean
   page: number
   pageSize: number
   total: number
@@ -110,7 +112,7 @@ export interface IStore {
   tariffs: ITariffsStore
   services: ITariffsStore
   clients: IClientsStore
-  payments: IClientsStore
+  payments: IClientsStore & {clients?: IClient[]}
 }
 
 export type Payload = any

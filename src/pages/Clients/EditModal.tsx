@@ -1,12 +1,17 @@
-import { SaveOutlined, ReloadOutlined } from '@ant-design/icons'
+import AddPaymentModal from './AddPaymentModal'
+import { Avatar, useDiscard } from '../../ui'
+import { ReloadOutlined } from '@ant-design/icons'
 import * as React from 'react'
 import {
-  Modal, Tabs, Flex, Tag, Alert,
+  Modal,
+  Tabs,
+  Alert,
   Form,
   Input,
   Button,
   Select,
-  Checkbox,
+  Switch,
+  message,
   InputNumber,
   DatePicker
 } from 'antd'
@@ -25,50 +30,46 @@ import http from '../../utils/http'
 
 export type IProps = DispatchProp & IPageStore
 
-const formItemLayout = {
-  labelCol: {
-    xs: { span: 24 },
-    sm: { span: 8 }
-  },
-  wrapperCol: {
-    xs: { span: 24 },
-    sm: { span: 16 }
-  }
-}
-
 function EditModal(props: IProps) {
   const navigate = useNavigate()
   const { id } = useParams()
   const [form] = Form.useForm()
   const item = props.item
   const creating = id === 'new'
-  const [tab,setTab] = React.useState(creating ? 'personal' : 'overview')
-  const [datesEdited,setDatesEdited] = React.useState(false)
-  const [dirty,setDirty] = React.useState(false)
-  const [history,setHistory] = React.useState<HistoryData>()
-  const [failed,setFailed] = React.useState(false)
-  const [revision,reload] = React.useReducer(n=>n+1, 0)
+  const [tab, setTab] = React.useState(creating ? 'personal' : 'overview')
+  const [datesEdited, setDatesEdited] = React.useState(false)
+  const [dirty, setDirty] = React.useState(false)
+  const [history, setHistory] = React.useState<HistoryData>()
+  const [failed, setFailed] = React.useState(false)
+  const [revision, reload] = React.useReducer((n) => n + 1, 0)
   const refresh = React.useCallback(() => {
     props.dispatch(actions.getItem(id))
     props.dispatch(actions.getList())
   }, [id, props.dispatch])
   React.useEffect(() => {
     if (!item || creating) return
-    let current=true
+    let current = true
     setFailed(false)
-    http.get('/api/Client/'+item.id+'/history').then(({data})=>{
-      if (current) setHistory(data)
-    }).catch(()=>{if(current)setFailed(true)})
-    return ()=>{current=false}
-  }, [item,creating,revision])
-  const resume = history?.events.find(e=>e.resumeAt)?.resumeAt
-  React.useEffect(()=>{
+    http
+      .get('/api/Client/' + item.id + '/history')
+      .then(({ data }) => {
+        if (current) setHistory(data)
+      })
+      .catch(() => {
+        if (current) setFailed(true)
+      })
+    return () => {
+      current = false
+    }
+  }, [item, creating, revision])
+  const resume = history?.events.find((e) => e.resumeAt)?.resumeAt
+  React.useEffect(() => {
     if (!resume || dirty) return
-    const timer = window.setInterval(()=>{
-      if (Date.now()>=Date.parse(resume)) refresh()
-    },15000)
-    return ()=>window.clearInterval(timer)
-  },[resume,dirty,refresh])
+    const timer = window.setInterval(() => {
+      if (Date.now() >= Date.parse(resume)) refresh()
+    }, 15000)
+    return () => window.clearInterval(timer)
+  }, [resume, dirty, refresh])
   React.useEffect(() => {
     const item = props.item
     if (!item) return
@@ -76,21 +77,24 @@ function EditModal(props: IProps) {
     setDatesEdited(false)
     form.setFieldsValue({
       ...item,
-      house: item.house && {value: item.house.id, label: [item.house.address,item.house.number,item.house.additionalNumber,item.house.porch].filter(Boolean).join(" ")},
-      greyAddress: item.greyAddress && {value: item.greyAddress.id, label: item.greyAddress.address},
-      whiteAddress: item.whiteAddress && {value: item.whiteAddress.id, label: item.whiteAddress.address},
-      tariffs: item.tariffs?.map(t => ({value: t.id, label: t.name})),
-      creditDate: item.creditValidFrom && item.creditValidTo
-        ? [dayjs(item.creditValidFrom), dayjs(item.creditValidTo)] : null
+      house: item.house && {
+        value: item.house.id,
+        label: [item.house.address, item.house.number, item.house.additionalNumber, item.house.porch]
+          .filter(Boolean)
+          .join(' ')
+      },
+      greyAddress: item.greyAddress && { value: item.greyAddress.id, label: item.greyAddress.address },
+      whiteAddress: item.whiteAddress && { value: item.whiteAddress.id, label: item.whiteAddress.address },
+      tariffs: item.tariffs?.map((t) => ({ value: t.id, label: t.name })),
+      creditDate:
+        item.creditValidFrom && item.creditValidTo
+          ? [dayjs(item.creditValidFrom), dayjs(item.creditValidTo)]
+          : null
     })
   }, [props.item, form])
 
-  const [greyAddresses, setGreyAddresses] = React.useState<Array<IGreyAddress>>(
-    []
-  )
-  const [whiteAddresses, setWhiteAddresses] = React.useState<
-    Array<IGreyAddress>
-  >([])
+  const [greyAddresses, setGreyAddresses] = React.useState<Array<IGreyAddress>>([])
+  const [whiteAddresses, setWhiteAddresses] = React.useState<Array<IGreyAddress>>([])
 
   // get links
   React.useEffect(() => {
@@ -126,11 +130,8 @@ function EditModal(props: IProps) {
   }, [props.item])
 
   React.useEffect(() => {
-    if (
-      id === 'new' &&
-      !form.getFieldValue('password')
-    ) {
-      genPass()
+    if (id === 'new' && !form.getFieldValue('password')) {
+      form.setFieldsValue({ password: generatePassword() })
     }
   }, [form])
 
@@ -158,23 +159,38 @@ function EditModal(props: IProps) {
   }
 
   function save(values: any) {
-    props.dispatch(actions.saveItem({
-      id: props.item?.id,
-      version: props.item?.version,
-      ...values,
-      houseId: values.house?.value,
-      greyAddressId: values.greyAddress?.value,
-      whiteAddressId: values.whiteAddress?.value,
-      tariffIds: (values.tariffs ?? []).map((t: {value: number}) => t.value),
-      creditValidFrom: datesEdited ? values.creditDate?.[0]?.format("YYYY-MM-DDTHH:mm:ss.SSS") ?? null : item?.creditValidFrom,
-      creditValidTo: datesEdited ? values.creditDate?.[1]?.format("YYYY-MM-DDTHH:mm:ss.SSS") ?? null : item?.creditValidTo
-    }))
+    props.dispatch(
+      actions.saveItem({
+        id: props.item?.id,
+        version: props.item?.version,
+        ...values,
+        houseId: values.house?.value,
+        greyAddressId: values.greyAddress?.value,
+        whiteAddressId: values.whiteAddress?.value,
+        tariffIds: (values.tariffs ?? []).map((t: { value: number }) => t.value),
+        creditValidFrom: datesEdited
+          ? (values.creditDate?.[0]?.format('YYYY-MM-DDTHH:mm:ss.SSS') ?? null)
+          : item?.creditValidFrom,
+        creditValidTo: datesEdited
+          ? (values.creditDate?.[1]?.format('YYYY-MM-DDTHH:mm:ss.SSS') ?? null)
+          : item?.creditValidTo
+      })
+    )
   }
 
   const entries = history?.events ?? []
-  const status = !item?.isActive ? 'Заблокирован' : item.status === 'NegativeBalance' ? 'Задолженность' : 'Активен'
+  const status = !item?.isActive
+    ? 'Заблокирован'
+    : item.status === 'NegativeBalance'
+      ? 'Задолженность'
+      : 'Активен'
   const sections = [
-    {key:'network',label:'Сеть',forceRender:true,children:<>
+    {
+      key: 'network',
+      label: 'Сеть',
+      forceRender: true,
+      children: (
+        <div className="fields">
           <Form.Item label="Логин" name="login" {...requiredRules}>
             <Input />
           </Form.Item>
@@ -183,35 +199,30 @@ function EditModal(props: IProps) {
           </Form.Item>
           <Form.Item label="Серый IP" name="greyAddress">
             <Select
-                showSearch
-                optionFilterProp="children"
-                labelInValue
-                allowClear
-                onChange={(value: any) => {
-                  if (value && value.value) getWhiteAddresses()
-                  else setWhiteAddresses([])
-                }}
-              >
-                {map(greyAddresses, (item: IGreyAddress) => (
-                  <Select.Option key={item.id} value={item.id}>
-                    {`${item.address}`}
-                  </Select.Option>
-                ))}
-              </Select>
+              showSearch
+              optionFilterProp="children"
+              labelInValue
+              allowClear
+              onChange={(value: any) => {
+                if (value && value.value) getWhiteAddresses()
+                else setWhiteAddresses([])
+              }}
+            >
+              {map(greyAddresses, (item: IGreyAddress) => (
+                <Select.Option key={item.id} value={item.id}>
+                  {`${item.address}`}
+                </Select.Option>
+              ))}
+            </Select>
           </Form.Item>
           <Form.Item label="Белый IP" name="whiteAddress">
-            <Select
-                showSearch
-                optionFilterProp="children"
-                labelInValue
-                allowClear
-              >
-                {map(whiteAddresses, (item: IGreyAddress) => (
-                  <Select.Option key={item.id} value={item.id}>
-                    {`${item.address}`}
-                  </Select.Option>
-                ))}
-              </Select>
+            <Select showSearch optionFilterProp="children" labelInValue allowClear>
+              {map(whiteAddresses, (item: IGreyAddress) => (
+                <Select.Option key={item.id} value={item.id}>
+                  {`${item.address}`}
+                </Select.Option>
+              ))}
+            </Select>
           </Form.Item>
           <Form.Item label="IP адрес оборудования" name="hwIpAddress">
             <Input />
@@ -219,28 +230,35 @@ function EditModal(props: IProps) {
           <Form.Item label="Порт оборудования" name="hwPort">
             <Input />
           </Form.Item>
-    </>},
-    {key:'service',label:'Услуги',forceRender:true,children:<>
-          <Form.Item label="Тариф" name="tariffs">
+        </div>
+      )
+    },
+    {
+      key: 'service',
+      label: 'Услуги',
+      forceRender: true,
+      children: (
+        <div className="fields">
+          <Form.Item className="full" label="Тариф" name="tariffs">
             <Select
-                showSearch
-                onSearch={(value: string) => {
-                  props.dispatch(actions.getTariffs(value))
-                }}
-                filterOption={() => true}
-                labelInValue
-                allowClear
-                mode="multiple"
-              >
-                {map(get(props, 'tariffs'), (item: ITariff) => (
-                  <Select.Option key={item.id} value={item.id}>
-                    {`${item.name}`}
-                  </Select.Option>
-                ))}
-              </Select>
+              showSearch
+              onSearch={(value: string) => {
+                props.dispatch(actions.getTariffs(value))
+              }}
+              filterOption={() => true}
+              labelInValue
+              allowClear
+              mode="multiple"
+            >
+              {map(get(props, 'tariffs'), (item: ITariff) => (
+                <Select.Option key={item.id} value={item.id}>
+                  {`${item.name}`}
+                </Select.Option>
+              ))}
+            </Select>
           </Form.Item>
-          <Form.Item label="Активность" name="isActive" valuePropName="checked">
-            <Checkbox />
+          <Form.Item className="full toggle" label="Активность" name="isActive" valuePropName="checked">
+            <Switch />
           </Form.Item>
           <Form.Item label="Баланс" name="balance">
             <InputNumber disabled />
@@ -248,14 +266,21 @@ function EditModal(props: IProps) {
           <Form.Item label="Кредит" name="credit">
             <InputNumber />
           </Form.Item>
-          <Form.Item label="Срок кредита" name="creditDate">
+          <Form.Item className="full" label="Срок кредита" name="creditDate">
             <DatePicker.RangePicker showTime format="DD.MM.YYYY HH:mm" />
           </Form.Item>
-          <Form.Item label="Комментарий" name="comment">
+          <Form.Item className="full" label="Комментарий" name="comment">
             <Input.TextArea />
           </Form.Item>
-    </>},
-    {key:'personal',label:'Личные данные',forceRender:true,children:<>
+        </div>
+      )
+    },
+    {
+      key: 'personal',
+      label: 'Личные данные',
+      forceRender: true,
+      children: (
+        <div className="fields">
           <Form.Item label="ФИО" name="fullName" {...requiredRules}>
             <Input />
           </Form.Item>
@@ -264,86 +289,187 @@ function EditModal(props: IProps) {
           </Form.Item>
           <Form.Item label="Дом" name="house">
             <Select
-                showSearch
-                onSearch={(value: string) => {
-                  props.dispatch(actions.getHouses(value))
-                }}
-                filterOption={() => true}
-                labelInValue
-                allowClear
-                onChange={(value: any) => {
-                  if (value && value.value) getGreyAddresses(value.value)
-                  else {
-                    setGreyAddresses([])
-                    setWhiteAddresses([])
-                  }
-                }}
-              >
-                {map(get(props, 'houses'), (house: IHouse) => (
-                  <Select.Option key={house.id} value={house.id}>
-                    {`${(house.address && house.address + ` `) ||
-                      ''}${(house.number && house.number + ` `) ||
-                      ''}${(house.additionalNumber &&
-                      house.additionalNumber + ` `) ||
-                      ''}${house.porch || ''}`}
-                  </Select.Option>
-                ))}
-              </Select>
+              showSearch
+              onSearch={(value: string) => {
+                props.dispatch(actions.getHouses(value))
+              }}
+              filterOption={() => true}
+              labelInValue
+              allowClear
+              onChange={(value: any) => {
+                if (value && value.value) getGreyAddresses(value.value)
+                else {
+                  setGreyAddresses([])
+                  setWhiteAddresses([])
+                }
+              }}
+            >
+              {map(get(props, 'houses'), (house: IHouse) => (
+                <Select.Option key={house.id} value={house.id}>
+                  {`${(house.address && house.address + ` `) || ''}${
+                    (house.number && house.number + ` `) || ''
+                  }${(house.additionalNumber && house.additionalNumber + ` `) || ''}${house.porch || ''}`}
+                </Select.Option>
+              ))}
+            </Select>
           </Form.Item>
           <Form.Item label="Квартира" name="apartmentNumber">
             <Input />
           </Form.Item>
-          <Form.Item label="Паспорт" name="passportData">
+          <Form.Item className="full" label="Паспорт" name="passportData">
             <Input />
           </Form.Item>
-          <Form.Item label="Пароль" name="password" {...requiredRules}>
+          <Form.Item className="full" label="Пароль" name="password" {...requiredRules}>
             <Input.Password
-                autoComplete="new-password"
-                suffix={
-                  <ReloadOutlined
-                    onClick={() => {
-                      genPass()
-                    }}
-                  />
-                }
-              />
+              autoComplete="new-password"
+              suffix={
+                <ReloadOutlined
+                  onClick={() => {
+                    genPass()
+                  }}
+                />
+              }
+            />
           </Form.Item>
-    </>}
+        </div>
+      )
+    }
   ]
+  const [payment, setPayment] = React.useState(false)
+  const [toast, holder] = message.useMessage()
+  const [noteDirty, setNoteDirty] = React.useState(false)
+  const { cancel, context } = useDiscard(dirty || noteDirty, handleCancel)
   return (
-    <Modal
-      title={creating ? 'Новый абонент' : <Flex wrap gap={12} align="center">
-        <span>№ {item?.id} · {item?.fullName}</span>
-        <Tag color={!item?.isActive?'default':item.status==='NegativeBalance'?'red':'green'}>{status}</Tag>
-        <span style={{marginLeft:'auto',marginRight:32}}>{money(item?.balance ?? 0)}</span>
-      </Flex>}
-      open={creating || (!!item && String(item.id)===id)}
-      onCancel={handleCancel}
-      width={870}
-      styles={{body:{maxHeight:'70vh',overflowY:'auto',paddingRight:6}}}
-      footer={<Flex justify="end" gap={10}>
-        <Button onClick={handleCancel}>Закрыть</Button>
-        <Button type="primary" icon={<SaveOutlined />} disabled={!dirty && !creating} onClick={()=>form.submit()}>Сохранить</Button>
-      </Flex>}>
-      {failed && <Alert showIcon type="error" title="История не загрузилась" action={<Button onClick={reload}>Повторить</Button>}/>}
-      <Form {...formItemLayout} form={form} onFinish={save} initialValues={{isActive:true,credit:0}}
-        onFinishFailed={({errorFields})=>setTab(errorFields[0]?.name[0]==='login'?'network':'personal')}
-        onValuesChange={changed=>{
-          setDirty(true)
-          if ('creditDate' in changed) setDatesEdited(true)
-          if ('house' in changed) form.setFieldsValue({greyAddress: undefined, whiteAddress: undefined})
-          if ('greyAddress' in changed) form.setFieldsValue({whiteAddress: undefined})
-        }}>
-        <Tabs activeKey={tab} onChange={setTab} tabBarGutter={20} items={creating ? [sections[2],sections[0],sections[1]] : [
-          {key:'overview',label:'Обзор',children:item && <Overview item={item} events={entries} disabled={dirty || !history || failed} refresh={refresh}/>},
-          ...sections.slice(0,2),
-          {key:'payments',label:'Платежи',children:<Payments rows={history?.payments ?? []}/>},
-          {key:'journal',label:'История',children:<Journal entries={entries}/>},
-          {key:'notes',label:'Заметки',children:item && <Notes id={item.id} entries={entries} reload={reload}/>},
-          sections[2]
-        ]}/>
-      </Form>
-    </Modal>
+    <>
+      {context}
+      {holder}
+      <Modal
+        centered
+        className="editor wide"
+        width={1010}
+        onCancel={cancel}
+        title={
+          <div className="row heading">
+            {creating ? (
+              <h2>Новый клиент</h2>
+            ) : (
+              <>
+                <Avatar name={item?.fullName} index={props.list.findIndex((r) => r.id === item?.id) % 5} />
+                <div>
+                  <h2>{item?.fullName}</h2>
+                  <small>
+                    Клиент № {item?.id} · {item?.login}
+                  </small>
+                </div>
+                <span className={'badge ' + (status === 'Активен' ? '' : 'warm')}>{status}</span>
+                <div className="grow" />
+                <div className={'amount ' + ((item?.balance ?? 0) < 0 ? 'debt' : item?.balance ? 'pos' : '')}>
+                  <small>Баланс</small>
+                  {money(item?.balance ?? 0)}
+                </div>
+              </>
+            )}
+          </div>
+        }
+        open={creating || (!!item && String(item.id) === id)}
+        footer={
+          <div className="actions row">
+            <button className="btn" onClick={cancel}>
+              Закрыть
+            </button>
+            <button className="btn primary" disabled={!dirty && !creating} onClick={() => form.submit()}>
+              Сохранить
+            </button>
+          </div>
+        }
+      >
+        {failed && (
+          <Alert
+            showIcon
+            type="error"
+            title="История не загрузилась"
+            action={<Button onClick={reload}>Повторить</Button>}
+          />
+        )}
+        <Form
+          layout="vertical"
+          form={form}
+          onFinish={save}
+          initialValues={{ isActive: true, credit: 0 }}
+          onFinishFailed={({ errorFields }) =>
+            setTab(errorFields[0]?.name[0] === 'login' ? 'network' : 'personal')
+          }
+          onValuesChange={(changed) => {
+            setDirty(true)
+            if ('creditDate' in changed) setDatesEdited(true)
+            if ('house' in changed) form.setFieldsValue({ greyAddress: undefined, whiteAddress: undefined })
+            if ('greyAddress' in changed) form.setFieldsValue({ whiteAddress: undefined })
+          }}
+        >
+          <Tabs
+            activeKey={tab}
+            onChange={setTab}
+            tabBarGutter={25}
+            items={
+              creating
+                ? [sections[2], sections[0], sections[1]]
+                : [
+                    {
+                      key: 'overview',
+                      label: 'Обзор',
+                      children: item && (
+                        <Overview
+                          item={item}
+                          events={entries}
+                          disabled={dirty || !history || failed}
+                          refresh={refresh}
+                        />
+                      )
+                    },
+                    ...sections.slice(0, 2),
+                    {
+                      key: 'payments',
+                      label: 'Платежи',
+                      children: (
+                        <>
+                          <Payments rows={history?.payments ?? []} />
+                          <Button type="primary" disabled={dirty} onClick={() => setPayment(true)}>
+                            Внести платёж
+                          </Button>
+                        </>
+                      )
+                    },
+                    { key: 'journal', label: 'История', children: <Journal entries={entries} /> },
+                    {
+                      key: 'notes',
+                      label: 'Заметки',
+                      children: item && (
+                        <Notes onDirty={setNoteDirty} id={item.id} entries={entries} reload={reload} />
+                      )
+                    },
+                    sections[2]
+                  ]
+            }
+          />
+        </Form>
+      </Modal>
+      {payment && item && (
+        <AddPaymentModal
+          client={item}
+          handleCancel={() => setPayment(false)}
+          handleOk={async (sum, comment) => {
+            setPayment(false)
+            try {
+              await rest.addPayment({ ClientId: item.id, Amount: sum, Comment: comment })
+              toast.success('Платёж внесён')
+              refresh()
+            } catch {
+              toast.error('Не удалось внести платёж')
+            }
+          }}
+        />
+      )}
+    </>
   )
 }
 

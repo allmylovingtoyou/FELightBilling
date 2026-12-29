@@ -1,3 +1,4 @@
+import { readList } from '../../utils/list'
 import { call, put, takeEvery, select, takeLatest } from 'redux-saga/effects'
 import { actionNames } from './store'
 import { actionNames as globalActionNames } from '../../reducer'
@@ -7,39 +8,27 @@ import { pageName } from './constants'
 
 export default {
   *sagas() {
-    yield takeEvery(actionNames.getList, getList)
+    yield takeLatest([actionNames.getList,actionNames.saveItemSucceed,actionNames.removeItemSucceed,
+      actionNames.setPage,actionNames.setPageSize,actionNames.setFilter,actionNames.setSort],getList)
     yield takeEvery(actionNames.saveItem, saveItem)
-    yield takeEvery(actionNames.saveItemSucceed, getList)
     yield takeEvery(actionNames.getItem, getItem)
     yield takeEvery(actionNames.removeItem, removeItem)
     yield takeEvery(actionNames.getSubnets, getSubnets)
 
-    yield takeLatest(actionNames.removeItemSucceed, getList)
-    yield takeLatest(actionNames.setPage, getList)
-    yield takeLatest(actionNames.setPageSize, getList)
-    yield takeLatest(actionNames.setFilter, getList)
-    yield takeLatest(actionNames.setSort, getList)
   }
 }
 
 function* getList(action: IAction<Payload>): Generator<unknown, void, any> {
   try {
     const {
-      [pageName]: { page, pageSize, filter, sort }
+      [pageName]: { filter, sort }
     }: IStore = yield select()
 
-    const res = yield call(rest.getList, {
-      skip: pageSize * (page - 1),
-      limit: pageSize,
-      sort,
-      filter
-    })
-
-    yield put({
-      type: actionNames.getListSucceed,
-      payload: res.data
-    })
+    yield put({type:actionNames.listLoading})
+    const payload = yield call(readList,rest.getList,filter,sort)
+    yield put({type:actionNames.getListSucceed,payload})
   } catch (err) {
+    yield put({type:actionNames.listFailed})
     yield put({ type: globalActionNames.showError, payload: err })
   }
 }

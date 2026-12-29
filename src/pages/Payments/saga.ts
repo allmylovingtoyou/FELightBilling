@@ -8,7 +8,7 @@ import { pageName } from './constants'
 export default {
   *sagas() {
     yield takeEvery(actionNames.getList, getList)
-    yield takeEvery(actionNames.getClients, getClients)
+    yield takeLatest(actionNames.getClients, getClients)
   }
 }
 

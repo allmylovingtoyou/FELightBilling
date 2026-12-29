@@ -4,6 +4,9 @@ import { notification } from 'antd'
 import { pageName, actionPrefix, IPageStore, IItem } from './constants'
 
 export interface IActions<T> {
+  reset: T
+  listLoading: T
+  listFailed: T
   getList: T
   getListSucceed: T
   setPage: T
@@ -21,6 +24,9 @@ export interface IActions<T> {
 }
 
 export const actionNames: IActions<string> = {
+  reset: `${actionPrefix}.RESET`,
+  listLoading: actionPrefix+".LIST_LOADING",
+  listFailed: actionPrefix+".LIST_FAILED",
   getList: `${actionPrefix}.GET_LIST`,
   getListSucceed: `${actionPrefix}.GET_LIST_SUCCEED`,
 
@@ -65,10 +71,16 @@ export const reducer: (
   action: IAction<Payload>
 ) => IPageStore = (state: IPageStore, action: IAction<Payload>) => {
   switch (action.type) {
+    case actionNames.reset:
+      return defaultState
+    case actionNames.listLoading:
+      return {...state,loading:true,loadFailed:false}
+    case actionNames.listFailed:
+      return {...state,loading:false,loadFailed:true}
     case actionNames.getListSucceed:
       return {
         ...state,
-        list: action.payload.data as IItem[],
+        loading:false,loadFailed:false,list: action.payload.data as IItem[],
         total: action.payload.total
       }
 

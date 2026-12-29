@@ -1,6 +1,6 @@
-import { SaveOutlined } from '@ant-design/icons'
+import { Editor } from '../../ui'
 import * as React from 'react'
-import { Modal, Form, Input, Button, Select } from 'antd'
+import { Form, Input, Select } from 'antd'
 import { useNavigate, useParams } from 'react-router'
 import { connect, DispatchProp } from 'react-redux'
 import { IStore } from '../../interfaces'
@@ -11,17 +11,6 @@ import { requiredRules } from '../../utils/helpers'
 
 export type IProps = DispatchProp & IPageStore
 
-const formItemLayout = {
-  labelCol: {
-    xs: { span: 24 },
-    sm: { span: 6 }
-  },
-  wrapperCol: {
-    xs: { span: 24 },
-    sm: { span: 18 }
-  }
-}
-
 function EditModal(props: IProps) {
   const navigate = useNavigate()
   const { id } = useParams()
@@ -31,7 +20,7 @@ function EditModal(props: IProps) {
     if (!item) return
     form.setFieldsValue({
       ...item,
-      subnet: item.subnet && {value: item.subnet.id, label: item.subnet.net + '/' + item.subnet.mask}
+      subnet: item.subnet && { value: item.subnet.id, label: item.subnet.net + '/' + item.subnet.mask }
     })
   }, [props.item, form])
 
@@ -66,64 +55,72 @@ function EditModal(props: IProps) {
   }
 
   function save(values: any) {
-    props.dispatch(actions.saveItem({
-      id: props.item?.id,
-      ...values,
-      subnetId: values.subnet?.value
-    }))
+    props.dispatch(
+      actions.saveItem({
+        id: props.item?.id,
+        ...values,
+        subnetId: values.subnet?.value
+      })
+    )
   }
+  const [dirty, setDirty] = React.useState(false)
+  React.useEffect(() => setDirty(false), [props.item])
   return (
-    <Modal
-      title="Редактирование"
+    <Editor
+      title={id === 'new' ? 'Новый дом' : 'Редактирование дома'}
+      icon="home"
+      dirty={dirty}
       open={id === 'new' || !!props.item}
-      footer={[
-        <Button key="submit" type="primary" aria-label="Сохранить" icon={<SaveOutlined />} onClick={() => form.submit()} />,
-        <Button key="back" onClick={handleCancel}>
-          Закрыть
-        </Button>
-      ]}
-      closable={false}
+      close={handleCancel}
+      submit={form.submit}
     >
-      <Form {...formItemLayout} form={form} onFinish={save} scrollToFirstError>
-        <Form.Item label="Улица" name="address" {...requiredRules}>
-            <Input />
-          </Form.Item>
+      <Form
+        className="fields"
+        layout="vertical"
+        onValuesChange={() => setDirty(true)}
+        form={form}
+        onFinish={save}
+        scrollToFirstError
+      >
+        <Form.Item className="full" label="Улица" name="address" {...requiredRules}>
+          <Input />
+        </Form.Item>
 
         <Form.Item label="Номер" name="number" {...requiredRules}>
-            <Input />
-          </Form.Item>
+          <Input />
+        </Form.Item>
 
         <Form.Item label="Корпус" name="additionalNumber">
-            <Input />
-          </Form.Item>
+          <Input />
+        </Form.Item>
 
         <Form.Item label="Подъезд" name="porch">
-            <Input />
-          </Form.Item>
+          <Input />
+        </Form.Item>
 
         <Form.Item label="Подсеть" name="subnet">
-            <Select
-              showSearch
-              onSearch={(value: string) => {
-                props.dispatch(actions.getSubnets(value))
-              }}
-              filterOption={() => true}
-              labelInValue
-              allowClear
-            >
-              {map(get(props, 'subnets'), (subnet: any) => (
-                <Select.Option key={subnet.id} value={subnet.id}>
-                  {`${subnet.net}/${subnet.mask}`}
-                </Select.Option>
-              ))}
-            </Select>
-          </Form.Item>
+          <Select
+            showSearch
+            onSearch={(value: string) => {
+              props.dispatch(actions.getSubnets(value))
+            }}
+            filterOption={() => true}
+            labelInValue
+            allowClear
+          >
+            {map(get(props, 'subnets'), (subnet: any) => (
+              <Select.Option key={subnet.id} value={subnet.id}>
+                {`${subnet.net}/${subnet.mask}`}
+              </Select.Option>
+            ))}
+          </Select>
+        </Form.Item>
 
-        <Form.Item label="Комментарий" name="comment">
-            <Input.TextArea />
-          </Form.Item>
+        <Form.Item className="full" label="Комментарий" name="comment">
+          <Input.TextArea placeholder="Добавьте комментарий" />
+        </Form.Item>
       </Form>
-    </Modal>
+    </Editor>
   )
 }
 
