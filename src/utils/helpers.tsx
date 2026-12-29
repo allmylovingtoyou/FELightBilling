@@ -1,8 +1,9 @@
+import { SearchOutlined } from '@ant-design/icons'
 import * as React from 'react'
-import { transform } from 'lodash'
-import { Input, Button, Icon } from 'antd'
-import { PaginationProps } from 'antd/lib/pagination'
-import * as moment from 'moment'
+import { transform } from 'lodash-es'
+import { Input, Button } from 'antd'
+import { PaginationProps } from 'antd'
+import dayjs from 'dayjs'
 
 export const getActions = <T, A>(actionNames: A) =>
   transform<any, any>(actionNames, (result: any, value, key) => {
@@ -43,15 +44,15 @@ export const getColumnSearchProps = (dataIndex: any, handleSearch: any) => {
             // searchInput = node
           }}
           placeholder={`Введите запрос..`}
-          value={selectedKeys}
-          onChange={e => setSelectedKeys(e.target.value)}
-          onPressEnter={() => handleSearch(dataIndex, selectedKeys, confirm)}
+          value={selectedKeys[0] ?? ''}
+          onChange={e => setSelectedKeys([e.target.value])}
+          onPressEnter={() => handleSearch(dataIndex, selectedKeys[0], confirm)}
           style={{ width: 188, marginBottom: 8, display: 'block' }}
         />
         <Button
           type="primary"
-          onClick={() => handleSearch(dataIndex, selectedKeys, confirm)}
-          icon="search"
+          onClick={() => handleSearch(dataIndex, selectedKeys[0], confirm)}
+          aria-label="Найти" icon={<SearchOutlined />}
           size="small"
           style={{ width: 90, marginRight: 8 }}
         >
@@ -59,7 +60,7 @@ export const getColumnSearchProps = (dataIndex: any, handleSearch: any) => {
         </Button>
         <Button
           onClick={() => {
-            setSelectedKeys(undefined)
+            setSelectedKeys([])
             handleSearch(dataIndex, undefined, confirm)
           }}
           size="small"
@@ -70,7 +71,7 @@ export const getColumnSearchProps = (dataIndex: any, handleSearch: any) => {
       </div>
     ),
     filterIcon: (filtered: any) => (
-      <Icon type="search" style={{ color: filtered ? '#1890ff' : undefined }} />
+      <SearchOutlined style={{ color: filtered ? '#1890ff' : undefined }} />
     )
   }
 }
@@ -78,7 +79,8 @@ export const getColumnSearchProps = (dataIndex: any, handleSearch: any) => {
 export const getTableHandlers = (
   props: any,
   actions: any,
-  pageName: string
+  pageName: string,
+  navigate: (url: string) => void
 ) => ({
   handleSearch: (dataIndex: string, value: any, confirm: any) => {
     confirm()
@@ -90,13 +92,13 @@ export const getTableHandlers = (
   },
 
   handleCreate: () => {
-    props.history.push(`/${pageName}/new`)
+    navigate(`/${pageName}/new`)
   },
 
   handleRowDoubleClick: (record: { id: number }) => {
     return {
       onDoubleClick: () => {
-        props.history.push(`/${pageName}/${record.id}`)
+        navigate(`/${pageName}/${record.id}`)
       }
     }
   },
@@ -106,7 +108,7 @@ export const getTableHandlers = (
     __: any,
     { field: fieldName, order }: any
   ) => {
-    pagination.current !== props.page &&
+    pagination.current && pagination.current !== props.page &&
       props.dispatch(actions.setPage(pagination.current))
 
     //debugger
@@ -160,7 +162,7 @@ export const render = (text: string) => (
 
 export const renderDate = (text: string) => (
   <div style={{ wordWrap: 'break-word', wordBreak: 'break-all' }}>
-    {moment(text).format('DD-MM-YYYY HH:mm')}
+    {dayjs(text).format('DD-MM-YYYY HH:mm')}
   </div>
 )
 

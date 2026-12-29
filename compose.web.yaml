@@ -1,0 +1,6 @@
+services:
+  web:
+    image: lightbilling-web:modern
+    build:
+      context: ../frontend-next
+      dockerfile: Dockerfile

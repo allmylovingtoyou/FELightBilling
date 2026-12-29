@@ -1,19 +1,16 @@
 import * as React from 'react'
 import { connect, DispatchProp } from 'react-redux'
-import { withRouter, RouteComponentProps } from 'react-router'
 import { Table, Button, DatePicker, Select, Row, Col } from 'antd'
 import { IStore } from '../../interfaces'
 import { actions } from './store'
 import { getColumns, pageName, IPageStore, paymentTypes } from './constants'
-import { getTableHandlers } from '../../utils/helpers'
-import * as moment from 'moment'
-import { get, map } from 'lodash'
+import dayjs from 'dayjs'
+import { get, map } from 'lodash-es'
 
-function Page(props: RouteComponentProps & IPageStore & DispatchProp) {
-  const [handlers, setHandlers] = React.useState<any>({})
+function Page(props: IPageStore & DispatchProp) {
   const [period, setPeriod] = React.useState<any>([
-    moment().startOf('month'),
-    moment().endOf('month')
+    dayjs().startOf('month'),
+    dayjs().endOf('month')
   ])
   const [clientId, setClientId] = React.useState<any>()
   const [paymentType, setPaymentType] = React.useState<any>()
@@ -24,10 +21,6 @@ function Page(props: RouteComponentProps & IPageStore & DispatchProp) {
       props.dispatch(actions.reset())
     }
   }, [])
-
-  React.useEffect(() => {
-    setHandlers(getTableHandlers(props, actions, pageName))
-  }, [props.page])
 
   function getList() {
     props.dispatch(
@@ -95,7 +88,7 @@ function Page(props: RouteComponentProps & IPageStore & DispatchProp) {
             onClick={getList}
             style={{ width: '100%' }}
             type={'primary'}
-            disabled={!period.length}
+            disabled={!period?.length}
           >
             Сформировать
           </Button>
@@ -115,6 +108,4 @@ function Page(props: RouteComponentProps & IPageStore & DispatchProp) {
 
 const mapState2Props = (state: IStore) => ({ ...state[pageName] })
 
-export default withRouter(
-  connect<IPageStore, any, any, IStore>(mapState2Props)(Page)
-)
+export default connect(mapState2Props)(Page)

@@ -1,55 +1,55 @@
+import { PlusOutlined } from '@ant-design/icons'
 import * as React from 'react'
 import { connect, DispatchProp } from 'react-redux'
-import { withRouter, RouteComponentProps } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import { Table, Button } from 'antd'
 import { IStore } from '../../interfaces'
 import { actions } from './store'
 import { getColumns, pageName, IPageStore } from './constants'
 import EditModal from './EditModal'
-import { get } from 'lodash'
 import { getTableHandlers, getPaginationOptions } from '../../utils/helpers'
 
-function Page(props: RouteComponentProps & IPageStore & DispatchProp) {
-  const [handlers, setHandlers] = React.useState<any>({})
+function Page(props: IPageStore & DispatchProp) {
+  const navigate = useNavigate()
+  const { id } = useParams()
+  const handlers = getTableHandlers(props, actions, pageName, navigate)
 
   React.useEffect(() => {
     props.dispatch(actions.getList())
-    setHandlers(getTableHandlers(props, actions, pageName))
   }, [props.dispatch])
 
   return (
     <React.Fragment>
       <Button
-        onClick={handlers && handlers.handleCreate}
+        onClick={handlers.handleCreate}
         style={{ margin: 16 }}
-        icon="plus"
+        aria-label="Добавить" icon={<PlusOutlined />}
       />
 
       <Table
+        rowKey="id"
         bordered
         dataSource={props.list}
         columns={getColumns({
-          handleSearch: handlers && handlers.handleSearch,
-          handleRemove: handlers && handlers.handleRemove
+          handleSearch: handlers.handleSearch,
+          handleRemove: handlers.handleRemove
         })}
         pagination={{
           ...getPaginationOptions({}),
-          onChange: handlers && handlers.handlePaginationChange,
-          onShowSizeChange: handlers && handlers.handlePaginationShowSizeChange,
+          onChange: handlers.handlePaginationChange,
+          onShowSizeChange: handlers.handlePaginationShowSizeChange,
           pageSize: props.pageSize,
           total: props.total
         }}
-        onRow={handlers && handlers.handleRowDoubleClick}
-        onChange={handlers && handlers.handleTableChange}
+        onRow={handlers.handleRowDoubleClick}
+        onChange={handlers.handleTableChange}
       />
 
-      {get(props, 'match.params.id') && <EditModal />}
+      {id && <EditModal />}
     </React.Fragment>
   )
 }
 
 const mapState2Props = (state: IStore) => ({ ...state[pageName] })
 
-export default withRouter(
-  connect<IPageStore, any, any, IStore>(mapState2Props)(Page)
-)
+export default connect(mapState2Props)(Page)

@@ -33,7 +33,8 @@ export interface IGetLIstParams<T> {
 }
 
 export interface IHouse {
-  id: string
+  subnet?: ISubnet
+  id: number
   address: string
   number: string
   additionalNumber: string
@@ -42,7 +43,7 @@ export interface IHouse {
 }
 
 export interface ITariff {
-  id: string
+  id: number
   name: string
   comment: string
   isPeriodic: boolean
@@ -61,6 +62,13 @@ export interface ISubnet {
 }
 
 export interface IClient {
+  houseId?: number
+  house?: IHouse
+  greyAddress?: IGreyAddress
+  whiteAddress?: IGreyAddress
+  tariffs?: ITariff[]
+  creditValidFrom?: string
+  creditValidTo?: string
   id: number
   name: string
   surname: string

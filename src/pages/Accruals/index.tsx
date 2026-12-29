@@ -33,7 +33,7 @@ export default () => {
         okText="Да"
         cancelText="Нет"
       >
-        <Button type="danger" size="large">
+        <Button danger size="large">
           Списать месячную абонентскую плату
         </Button>
       </Popconfirm>

@@ -1,5 +1,6 @@
+import { DeleteOutlined } from '@ant-design/icons'
 import * as React from 'react'
-import { Icon, Popconfirm } from 'antd'
+import { Popconfirm } from 'antd'
 import { getColumnSearchProps, title, render } from '../../utils/helpers'
 import { IHousesStore, IHouse } from '../../interfaces'
 
@@ -61,7 +62,7 @@ export const getColumns = ({ handleRemove, handleSearch }: any) => [
       return (
         <span>
           <Popconfirm title="Удалить?" onConfirm={() => handleRemove(record)}>
-            <Icon type="delete" />
+            <DeleteOutlined />
           </Popconfirm>
         </span>
       )

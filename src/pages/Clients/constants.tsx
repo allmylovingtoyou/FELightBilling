@@ -1,5 +1,6 @@
+import { DeleteOutlined, DollarOutlined } from '@ant-design/icons'
 import * as React from 'react'
-import { Icon, Popconfirm, Checkbox, Divider } from 'antd'
+import { Popconfirm, Checkbox, Divider } from 'antd'
 import { getColumnSearchProps, title, render } from '../../utils/helpers'
 import { IHousesStore, IHouse, IClientsStore, IClient } from '../../interfaces'
 
@@ -69,11 +70,10 @@ export const getColumns = ({
       return (
         <span>
           <Popconfirm title="Удалить?" onConfirm={() => handleRemove(record)}>
-            <Icon type="delete" />
+            <DeleteOutlined />
           </Popconfirm>
           <Divider type="vertical" />
-          <Icon
-            type="dollar"
+          <DollarOutlined
             onClick={() => {
               handleAddPayment(record)
             }}

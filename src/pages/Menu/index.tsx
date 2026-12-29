@@ -1,36 +1,20 @@
-import * as React from 'react'
-import { Menu as AntMenu } from 'antd'
-import { ClickParam } from 'antd/lib/menu'
-import { withRouter, RouteComponentProps } from 'react-router'
+import { Menu } from 'antd'
+import { useLocation, useNavigate } from 'react-router'
 
-class Menu extends React.Component<RouteComponentProps> {
-  public render() {
-    return (
-      <AntMenu
-        mode="inline"
-        selectedKeys={[this.props.location.pathname]}
-        style={{ height: '100%' }}
-        onClick={this.handleClick}
-      >
-        <AntMenu.ItemGroup key="catalogs" title="Справочники">
-          <AntMenu.Item key="/houses">Дома</AntMenu.Item>
-          <AntMenu.Item key="/tariffs">Тарифы</AntMenu.Item>
-          <AntMenu.Item key="/services">Услуги</AntMenu.Item>
-          <AntMenu.Item key="/clients">Клиенты</AntMenu.Item>
-        </AntMenu.ItemGroup>
-        <AntMenu.ItemGroup key="reports" title="Отчёты">
-          <AntMenu.Item key="/payments">Платежи</AntMenu.Item>
-        </AntMenu.ItemGroup>
-        <AntMenu.ItemGroup key="administration" title="Администрирование">
-          <AntMenu.Item key="/accruals">Начисления</AntMenu.Item>
-        </AntMenu.ItemGroup>
-      </AntMenu>
-    )
-  }
+const items = [
+  { type: 'group' as const, label: 'Справочники', children: [
+    {key: '/houses', label: 'Дома'},
+    {key: '/tariffs', label: 'Тарифы'},
+    {key: '/services', label: 'Услуги'},
+    {key: '/clients', label: 'Клиенты'}
+  ]},
+  { type: 'group' as const, label: 'Отчёты', children: [{key: '/payments', label: 'Платежи'}] },
+  { type: 'group' as const, label: 'Администрирование', children: [{key: '/accruals', label: 'Начисления'}] }
+]
 
-  private handleClick = (e: ClickParam) => {
-    this.props.history.push(e.key)
-  }
+export default function Navigation() {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  return <Menu mode="inline" selectedKeys={['/' + pathname.split('/')[1]]}
+    style={{ height: '100%' }} items={items} onClick={({key}) => navigate(key)} />
 }
-
-export default withRouter(Menu)

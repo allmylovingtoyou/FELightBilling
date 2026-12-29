@@ -1,3 +1,4 @@
+import { SaveOutlined } from '@ant-design/icons'
 import * as React from 'react'
 import { Modal, Button, InputNumber, Form, Input } from 'antd'
 
@@ -13,12 +14,12 @@ export default function AddPaymentModal(props: Props) {
   return (
     <Modal
       title={props.client.fullName}
-      visible
+      open
       footer={[
         <Button
           key="submit"
           type="primary"
-          icon="save"
+          aria-label="Сохранить" icon={<SaveOutlined />}
           onClick={() => {
             props.handleOk(sum, comment)
           }}

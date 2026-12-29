@@ -12,7 +12,7 @@ export default {
   }
 }
 
-function* getList(action: IAction<Payload>) {
+function* getList(action: IAction<Payload>): Generator<unknown, void, any> {
   try {
     const res = yield call(rest.getList, action.payload)
 
@@ -25,7 +25,7 @@ function* getList(action: IAction<Payload>) {
   }
 }
 
-function* getClients(action: IAction<Payload>) {
+function* getClients(action: IAction<Payload>): Generator<unknown, void, any> {
   try {
     const res = yield call(rest.getClients, {
       skip: 0,

@@ -1,15 +1,14 @@
+import { SaveOutlined } from '@ant-design/icons'
 import * as React from 'react'
 import { Modal, Form, Input, Button, Checkbox, InputNumber } from 'antd'
-import { withRouter, RouteComponentProps } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import { connect, DispatchProp } from 'react-redux'
 import { IStore } from '../../interfaces'
 import { pageName, IPageStore } from './constants'
-import { FormProps } from 'antd/lib/form'
 import { actions } from './store'
-import { get, reduce } from 'lodash'
 import { requiredRules } from '../../utils/helpers'
 
-export type IProps = RouteComponentProps & FormProps & DispatchProp & IPageStore
+export type IProps = DispatchProp & IPageStore
 
 const formItemLayout = {
   labelCol: {
@@ -22,122 +21,62 @@ const formItemLayout = {
   }
 }
 
-class EditModal extends React.Component<IProps, any> {
-  state = {
-    visible: false
+function EditModal(props: IProps) {
+  const navigate = useNavigate()
+  const { id } = useParams()
+  const [form] = Form.useForm()
+  React.useEffect(() => {
+    if (id !== 'new') props.dispatch(actions.getItem(id))
+    return () => { props.dispatch(actions.clearItem()) }
+  }, [id])
+
+  React.useEffect(() => {
+    if (!props.item) return
+    if (id === 'new') navigate(`/${pageName}/${props.item.id}`)
+    form.setFieldsValue(props.item)
+  }, [props.item])
+
+  function handleCancel() { navigate('/' + pageName) }
+  function save(values: Record<string, unknown>) {
+    props.dispatch(actions.saveItem({ id: props.item?.id, type: 2, ...values }))
   }
 
-  componentDidMount() {
-    if (get(this, 'props.match.params.id') !== 'new') {
-      this.props.dispatch(actions.getItem(get(this, 'props.match.params.id')))
-    } else {
-      this.setState({ visible: true })
-    }
-  }
-
-  componentWillUnmount() {
-    this.props.dispatch(actions.clearItem())
-  }
-
-  componentDidUpdate(prevProps: IProps) {
-    if (this.props.item && this.props.item !== prevProps.item) {
-      if (get(this, 'props.match.params.id') === 'new') {
-        this.props.history.push(`/${pageName}/${this.props.item.id}`)
-      } else {
-        this.initFieldsValues()
-        this.setState({ visible: true })
-      }
-    }
-  }
-
-  initFieldsValues = () => {
-    if (this.props.form) {
-      if (this.props.item) {
-        this.props.form.setFields(
-          reduce(
-            this.props.item,
-            (result, value, key) => {
-              result[key] = { value }
-              return result
-            },
-            {}
-          )
-        )
-      }
-    }
-  }
-
-  handleCancel = () => {
-    this.props.history.push(`/${pageName}`)
-  }
-
-  handleOk = () => {
-    this.props.form!.validateFieldsAndScroll((err, values) => {
-      if (!err) {
-        this.props.dispatch(
-          actions.saveItem({
-            id: get(this, 'props.item.id', undefined),
-            type: 2,
-            ...values
-          })
-        )
-      }
-    })
-  }
-
-  render() {
-    const { form } = this.props
-    const { getFieldDecorator } = form!
-
-    return (
+  return (
       <Modal
         title="Редактирование"
-        visible={this.state.visible}
+        open={id === 'new' || !!props.item}
         footer={[
           <Button
             key="submit"
             type="primary"
-            icon="save"
-            onClick={this.handleOk}
+            aria-label="Сохранить" icon={<SaveOutlined />}
+            onClick={() => form.submit()}
           />,
-          <Button key="back" onClick={this.handleCancel}>
+          <Button key="back" onClick={handleCancel}>
             Закрыть
           </Button>
         ]}
         closable={false}
       >
-        <Form {...formItemLayout}>
-          <Form.Item label="Название">
-            {getFieldDecorator('name', {
-              ...requiredRules
-            })(<Input />)}
+        <Form {...formItemLayout} form={form} onFinish={save} scrollToFirstError>
+          <Form.Item label="Название" name="name" {...requiredRules}>
+            <Input />
           </Form.Item>
 
-          <Form.Item label="Периодический">
-            {getFieldDecorator('isPeriodic', {
-              valuePropName: 'checked'
-            })(<Checkbox />)}
+          <Form.Item label="Периодический" name="isPeriodic" valuePropName="checked">
+            <Checkbox />
           </Form.Item>
 
-          <Form.Item label="Стоимость">
-            {getFieldDecorator('cost', {
-              ...requiredRules
-            })(<InputNumber />)}
+          <Form.Item label="Стоимость" name="cost" {...requiredRules}>
+            <InputNumber />
           </Form.Item>
 
-          <Form.Item label="Комментарий">
-            {getFieldDecorator('comment')(<Input.TextArea />)}
+          <Form.Item label="Комментарий" name="comment">
+            <Input.TextArea />
           </Form.Item>
         </Form>
       </Modal>
     )
-  }
 }
 
-const EditModalForm = Form.create({ name: `${pageName}_edit_form` })(EditModal)
-
-export default withRouter(
-  connect<any, any, any, any>((state: IStore) => ({ ...state[pageName] }))(
-    EditModalForm
-  )
-)
+export default connect((state: IStore) => state[pageName])(EditModal)

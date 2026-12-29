@@ -1,38 +1,23 @@
-import axios, { AxiosResponse, AxiosError } from 'axios'
-
-axios.defaults.baseURL = '/'
-axios.defaults.headers.common.Authorization = sessionStorage.getItem('token')
-
-export default {
-  get: (...params: any[]) => {
-    return run('get', ...params)
-  },
-
-  post: (...params: any[]) => {
-    return run('post', ...params)
-  },
-
-  put: (...params: any[]) => {
-    return run('put', ...params)
-  },
-
-  delete: (...params: any[]) => {
-    return run('delete', ...params)
-  },
-
-  patch: (...params: any[]) => {
-    return run('patch', ...params)
-  }
+async function request(method: string, url: string, data?: unknown) {
+  const token = sessionStorage.getItem('token')
+  const response = await fetch(url, {
+    method,
+    mode: 'same-origin',
+    headers: {
+      ...(data === undefined ? {} : { 'Content-Type': 'application/json' }),
+      ...(token ? { Authorization: token } : {})
+    },
+    body: JSON.stringify(data)
+  })
+  if (!response.ok) throw new Error('HTTP ' + response.status)
+  const text = await response.text()
+  return { data: text ? JSON.parse(text) : null, status: response.status }
 }
 
-const run = (method: string, ...params: any[]) => {
-  return new Promise((resolve, reject) =>
-    axios[method](...params)
-      .then((response: AxiosResponse) => {
-        resolve(response)
-      })
-      .catch((error: AxiosError) => {
-        reject(error)
-      })
-  )
+export default {
+  get: (url: string) => request('GET', url),
+  post: (url: string, body: unknown) => request('POST', url, body),
+  put: (url: string, body: unknown) => request('PUT', url, body),
+  patch: (url: string, body?: unknown) => request('PATCH', url, body),
+  delete: (url: string, options: { data: unknown }) => request('DELETE', url, options.data)
 }

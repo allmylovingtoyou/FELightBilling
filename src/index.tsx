@@ -3,44 +3,29 @@ import createSagaMiddleware from "redux-saga";
 import Routes from "./Routes";
 import rootReducer from "./reducer";
 import sagas from "./sagas";
-import { applyMiddleware, createStore, Store } from "redux";
-import { BrowserRouter } from "react-router-dom";
-import { composeWithDevTools } from "redux-devtools-extension";
-import { IStore } from "./interfaces";
+import { applyMiddleware, legacy_createStore as createStore } from "redux";
+import { BrowserRouter } from "react-router";
 import { Provider } from "react-redux";
-import { render } from "react-dom";
-import "react-app-polyfill/ie11";
-import { LocaleProvider, Layout } from "antd";
-import Login from "./pages/Login";
-import ruRU from "antd/lib/locale-provider/ru_RU";
+import { createRoot } from "react-dom/client";
+import "dayjs/locale/ru";
+import dayjs from "dayjs";
+import { ConfigProvider, Layout } from "antd";
+import ruRU from "antd/locale/ru_RU";
 import "./style.css";
 import Menu from "./pages/Menu";
 
-const composeEnhancers = composeWithDevTools({});
-
+dayjs.locale("ru");
 const sagaMiddleware = createSagaMiddleware();
+const store = createStore(rootReducer, applyMiddleware(sagaMiddleware));
+sagas.forEach(({ sagas }) => sagaMiddleware.run(sagas));
 
-const store = createStore(
-  rootReducer,
-  {},
-  composeEnhancers(applyMiddleware(sagaMiddleware))
-) as Store<IStore>;
-
-sagas.forEach((saga) => {
-  // tslint:disable-next-line: forin
-  for (const name in saga) {
-    sagaMiddleware.run(saga[name]);
-  }
-});
-
-render(
+createRoot(document.getElementById("root")!).render(
   <Provider store={store}>
     <BrowserRouter>
-      <LocaleProvider locale={ruRU}>
+      <ConfigProvider locale={ruRU}>
         <Layout>
           <Layout.Header>
             <div className="logo">Light Billing v1.0</div>
-            {false && <Login />}
           </Layout.Header>
           <Layout>
             <Layout.Sider>
@@ -64,8 +49,7 @@ render(
             {`🐕 & 🦊©${new Date().getFullYear()}`}
           </Layout.Footer>
         </Layout>
-      </LocaleProvider>
+      </ConfigProvider>
     </BrowserRouter>
-  </Provider>,
-  document.getElementById("root")
+  </Provider>
 );

@@ -25,7 +25,7 @@ export default {
   }
 }
 
-function* getList(action: IAction<Payload>) {
+function* getList(action: IAction<Payload>): Generator<unknown, void, any> {
   try {
     const {
       [pageName]: { page, pageSize, filter, sort }
@@ -47,7 +47,7 @@ function* getList(action: IAction<Payload>) {
   }
 }
 
-function* saveItem(action: IAction<Payload>) {
+function* saveItem(action: IAction<Payload>): Generator<unknown, void, any> {
   try {
     const res = yield call(
       action.payload.id ? rest.saveItem : rest.createItem,
@@ -63,7 +63,7 @@ function* saveItem(action: IAction<Payload>) {
   }
 }
 
-function* getItem(action: IAction<Payload>) {
+function* getItem(action: IAction<Payload>): Generator<unknown, void, any> {
   try {
     const res = yield call(rest.getItem, action.payload)
 
@@ -77,7 +77,7 @@ function* getItem(action: IAction<Payload>) {
   }
 }
 
-function* removeItem(action: IAction<Payload>) {
+function* removeItem(action: IAction<Payload>): Generator<unknown, void, any> {
   try {
     const res = yield call(rest.removeItem, action.payload)
 
@@ -90,7 +90,7 @@ function* removeItem(action: IAction<Payload>) {
   }
 }
 
-function* getHouses(action: IAction<Payload>) {
+function* getHouses(action: IAction<Payload>): Generator<unknown, void, any> {
   try {
     const res = yield call(rest.getHouses, {
       skip: 0,
@@ -109,7 +109,7 @@ function* getHouses(action: IAction<Payload>) {
   }
 }
 
-function* getTariffs(action: IAction<Payload>) {
+function* getTariffs(action: IAction<Payload>): Generator<unknown, void, any> {
   try {
     const res = yield call(rest.getTariffs, {
       skip: 0,
@@ -128,7 +128,7 @@ function* getTariffs(action: IAction<Payload>) {
   }
 }
 
-function* addPayment(action: IAction<Payload>) {
+function* addPayment(action: IAction<Payload>): Generator<unknown, void, any> {
   try {
     const res = yield call(rest.addPayment, action.payload)
 

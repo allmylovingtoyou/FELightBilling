@@ -1,3 +1,4 @@
+import { SaveOutlined, ReloadOutlined } from '@ant-design/icons'
 import * as React from 'react'
 import {
   Modal,
@@ -7,21 +8,19 @@ import {
   Select,
   Checkbox,
   InputNumber,
-  Icon,
   DatePicker
 } from 'antd'
-import { withRouter, RouteComponentProps } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import { connect, DispatchProp } from 'react-redux'
 import { IStore, ITariff, IHouse, IGreyAddress } from '../../interfaces'
 import { pageName, IPageStore } from './constants'
-import { FormProps, FormComponentProps } from 'antd/lib/form'
 import { actions } from './store'
-import { get, map } from 'lodash'
+import { get, map } from 'lodash-es'
 import { requiredRules, generatePassword } from '../../utils/helpers'
 import rest from './rest'
-import * as moment from 'moment'
+import dayjs from 'dayjs'
 
-export type IProps = RouteComponentProps & FormProps & DispatchProp & IPageStore
+export type IProps = DispatchProp & IPageStore
 
 const formItemLayout = {
   labelCol: {
@@ -35,7 +34,23 @@ const formItemLayout = {
 }
 
 function EditModal(props: IProps) {
-  const [visible, setVisible] = React.useState<boolean>(false)
+  const navigate = useNavigate()
+  const { id } = useParams()
+  const [form] = Form.useForm()
+  React.useEffect(() => {
+    const item = props.item
+    if (!item) return
+    form.setFieldsValue({
+      ...item,
+      house: item.house && {value: item.house.id, label: item.house.address},
+      greyAddress: item.greyAddress && {value: item.greyAddress.id, label: item.greyAddress.address},
+      whiteAddress: item.whiteAddress && {value: item.whiteAddress.id, label: item.whiteAddress.address},
+      tariffs: item.tariffs?.map(t => ({value: t.id, label: t.name})),
+      creditDate: item.creditValidFrom && item.creditValidTo
+        ? [dayjs(item.creditValidFrom), dayjs(item.creditValidTo)] : null
+    })
+  }, [props.item, form])
+
   const [greyAddresses, setGreyAddresses] = React.useState<Array<IGreyAddress>>(
     []
   )
@@ -54,23 +69,22 @@ function EditModal(props: IProps) {
 
   // get item if not new
   React.useEffect(() => {
-    if (get(props, 'match.params.id') !== 'new') {
-      props.dispatch(actions.getItem(get(props, 'match.params.id')))
+    if (id !== 'new') {
+      props.dispatch(actions.getItem(id))
     }
-    setVisible(true)
 
     return () => {
       props.dispatch(actions.clearItem())
     }
-  }, [])
+  }, [id])
 
   // new => id in url
   React.useEffect(() => {
-    if (props.item && get(props, 'match.params.id') === 'new') {
-      props.history.push(`/${pageName}/${props.item.id}`)
+    if (props.item && id === 'new') {
+      navigate(`/${pageName}/${props.item.id}`)
     }
-    if (get(props, 'item.houseId')) {
-      getGreyAddresses(get(props, 'item.houseId'))
+    if (props.item?.houseId) {
+      getGreyAddresses(props.item.houseId)
     }
     if (get(props, 'item.greyAddress')) {
       getWhiteAddresses()
@@ -79,15 +93,15 @@ function EditModal(props: IProps) {
 
   React.useEffect(() => {
     if (
-      get(props, 'match.params.id') === 'new' &&
-      !props.form!.getFieldValue('password')
+      id === 'new' &&
+      !form.getFieldValue('password')
     ) {
       genPass()
     }
-  }, [props.form])
+  }, [form])
 
   function genPass() {
-    props.form!.setFieldsValue({
+    form.setFieldsValue({
       password: generatePassword()
     })
   }
@@ -105,40 +119,28 @@ function EditModal(props: IProps) {
   }
 
   function handleCancel() {
-    props.history.push(`/${pageName}`)
+    navigate(`/${pageName}`)
   }
 
-  function handleOk() {
-    props.form!.validateFieldsAndScroll((err, values) => {
-      if (!err) {
-        props.dispatch(
-          actions.saveItem({
-            id: get(props, 'item.id', undefined),
-            ...values,
-            houseId: get(values, 'house.key', undefined),
-            greyAddressId: get(values, 'greyAddress.key', undefined),
-            whiteAddressId: get(values, 'whiteAddress.key', undefined),
-            tariffIds: map(
-              get(values, 'tariffs', []),
-              (tariff: any) => tariff.key
-            ),
-            creditValidFrom: values.creditDate[0],
-            creditValidTo: values.creditDate[1]
-          })
-        )
-      }
-    })
+  function save(values: any) {
+    props.dispatch(actions.saveItem({
+      id: props.item?.id,
+      ...values,
+      houseId: values.house?.value,
+      greyAddressId: values.greyAddress?.value,
+      whiteAddressId: values.whiteAddress?.value,
+      tariffIds: (values.tariffs ?? []).map((t: {value: number}) => t.value),
+      creditValidFrom: values.creditDate?.[0],
+      creditValidTo: values.creditDate?.[1]
+    }))
   }
-
-  const { form } = props
-  const { getFieldDecorator } = form!
 
   return (
     <Modal
       title="Редактирование"
-      visible={visible}
+      open={id === 'new' || !!props.item}
       footer={[
-        <Button key="submit" type="primary" icon="save" onClick={handleOk} />,
+        <Button key="submit" type="primary" aria-label="Сохранить" icon={<SaveOutlined />} onClick={() => form.submit()} />,
         <Button key="back" onClick={handleCancel}>
           Закрыть
         </Button>
@@ -146,33 +148,24 @@ function EditModal(props: IProps) {
       closable={false}
       width={640}
     >
-      <div
-        onKeyPress={(e: any) => {
-          if (!e) e = window.event
-          const keyCode = e.keyCode || e.which
-          if (keyCode == '13') {
-            handleOk()
-            return false
-          }
-          return true
-        }}
-      >
-        <Form {...formItemLayout}>
-          <Form.Item label="ФИО">
-            {getFieldDecorator('fullName', { ...requiredRules })(<Input />)}
+        <Form {...formItemLayout} form={form} onFinish={save} scrollToFirstError onValuesChange={changed => {
+          if ('house' in changed) form.setFieldsValue({greyAddress: undefined, whiteAddress: undefined})
+          if ('greyAddress' in changed) form.setFieldsValue({whiteAddress: undefined})
+        }}>
+          <Form.Item label="ФИО" name="fullName" {...requiredRules}>
+            <Input />
           </Form.Item>
 
-          <Form.Item label="Телефон">
-            {getFieldDecorator('phoneNumber')(<Input />)}
+          <Form.Item label="Телефон" name="phoneNumber">
+            <Input />
           </Form.Item>
 
-          <Form.Item label="Паспорт">
-            {getFieldDecorator('passportData')(<Input />)}
+          <Form.Item label="Паспорт" name="passportData">
+            <Input />
           </Form.Item>
 
-          <Form.Item label="Дом">
-            {getFieldDecorator('house')(
-              <Select
+          <Form.Item label="Дом" name="house">
+            <Select
                 showSearch
                 onSearch={(value: string) => {
                   props.dispatch(actions.getHouses(value))
@@ -181,7 +174,7 @@ function EditModal(props: IProps) {
                 labelInValue
                 allowClear
                 onChange={(value: any) => {
-                  if (value && value.key) getGreyAddresses(value.key)
+                  if (value && value.value) getGreyAddresses(value.value)
                   else {
                     setGreyAddresses([])
                     setWhiteAddresses([])
@@ -198,20 +191,18 @@ function EditModal(props: IProps) {
                   </Select.Option>
                 ))}
               </Select>
-            )}
           </Form.Item>
 
-          <Form.Item label="Квартира">
-            {getFieldDecorator('apartmentNumber')(<Input />)}
+          <Form.Item label="Квартира" name="apartmentNumber">
+            <Input />
           </Form.Item>
 
-          <Form.Item label="MAC адрес">
-            {getFieldDecorator('macAddress')(<Input />)}
+          <Form.Item label="MAC адрес" name="macAddress">
+            <Input />
           </Form.Item>
 
-          <Form.Item label="Серый IP">
-            {getFieldDecorator('greyAddress')(
-              <Select
+          <Form.Item label="Серый IP" name="greyAddress">
+            <Select
                 showSearch
                 onSearch={(value: string) => {
                   // TODO
@@ -220,7 +211,7 @@ function EditModal(props: IProps) {
                 labelInValue
                 allowClear
                 onChange={(value: any) => {
-                  if (value && value.key) getWhiteAddresses()
+                  if (value && value.value) getWhiteAddresses()
                   else setWhiteAddresses([])
                 }}
               >
@@ -230,12 +221,10 @@ function EditModal(props: IProps) {
                   </Select.Option>
                 ))}
               </Select>
-            )}
           </Form.Item>
 
-          <Form.Item label="Белый IP">
-            {getFieldDecorator('whiteAddress')(
-              <Select
+          <Form.Item label="Белый IP" name="whiteAddress">
+            <Select
                 showSearch
                 onSearch={(value: string) => {
                   // TODO
@@ -250,12 +239,10 @@ function EditModal(props: IProps) {
                   </Select.Option>
                 ))}
               </Select>
-            )}
           </Form.Item>
 
-          <Form.Item label="Тариф">
-            {getFieldDecorator('tariffs')(
-              <Select
+          <Form.Item label="Тариф" name="tariffs">
+            <Select
                 showSearch
                 onSearch={(value: string) => {
                   props.dispatch(actions.getTariffs(value))
@@ -271,179 +258,54 @@ function EditModal(props: IProps) {
                   </Select.Option>
                 ))}
               </Select>
-            )}
           </Form.Item>
 
-          <Form.Item label="Логин">
-            {getFieldDecorator('login', { ...requiredRules })(<Input />)}
+          <Form.Item label="Логин" name="login" {...requiredRules}>
+            <Input />
           </Form.Item>
 
-          <Form.Item label="Пароль">
-            {getFieldDecorator('password', { ...requiredRules })(
-              <Input
-                addonAfter={
-                  <Icon
-                    type="reload"
+          <Form.Item label="Пароль" name="password" {...requiredRules}>
+            <Input
+                suffix={
+                  <ReloadOutlined
                     onClick={() => {
                       genPass()
                     }}
                   />
                 }
               />
-            )}
           </Form.Item>
 
-          <Form.Item label="IP адрес оборудования">
-            {getFieldDecorator('hwIpAddress')(<Input />)}
+          <Form.Item label="IP адрес оборудования" name="hwIpAddress">
+            <Input />
           </Form.Item>
 
-          <Form.Item label="Порт оборудования">
-            {getFieldDecorator('hwPort')(<Input />)}
+          <Form.Item label="Порт оборудования" name="hwPort">
+            <Input />
           </Form.Item>
 
-          <Form.Item label="Баланс">
-            {getFieldDecorator('balance')(<InputNumber disabled />)}
+          <Form.Item label="Баланс" name="balance">
+            <InputNumber disabled />
           </Form.Item>
 
-          <Form.Item label="Кредит">
-            {getFieldDecorator('credit')(<InputNumber />)}
+          <Form.Item label="Кредит" name="credit">
+            <InputNumber />
           </Form.Item>
 
-          <Form.Item label="Активность">
-            {getFieldDecorator('isActive', {
-              valuePropName: 'checked'
-            })(<Checkbox />)}
+          <Form.Item label="Активность" name="isActive" valuePropName="checked">
+            <Checkbox />
           </Form.Item>
 
-          <Form.Item label="Комментарий">
-            {getFieldDecorator('comment')(<Input.TextArea />)}
+          <Form.Item label="Комментарий" name="comment">
+            <Input.TextArea />
           </Form.Item>
 
-          <Form.Item label="Кредит">
-            {getFieldDecorator('creditDate', {
-              rules: [
-                {
-                  type: 'array'
-                }
-              ]
-            })(<DatePicker.RangePicker format="DD-MM-YYYY" />)}
+          <Form.Item label="Кредит" name="creditDate">
+            <DatePicker.RangePicker format="DD-MM-YYYY" />
           </Form.Item>
         </Form>
-      </div>
     </Modal>
   )
 }
 
-function getForm(mapPropsToFields: any) {
-  return Form.create({
-    name: `${pageName}_edit_form`,
-    mapPropsToFields,
-    onValuesChange: (props: any, changedValues: Object, allValues) => {
-      if (changedValues.hasOwnProperty('house')) {
-        props.form.setFieldsValue({
-          greyAddress: undefined,
-          whiteAddress: undefined
-        })
-      }
-
-      if (changedValues.hasOwnProperty('greyAddress')) {
-        props.form.setFieldsValue({
-          whiteAddress: undefined
-        })
-      }
-    }
-  })(EditModal)
-}
-
-const EditModalForm = getForm((props: any) => ({
-  fullName: Form.createFormField({
-    value: get(props, 'item.fullName', undefined)
-  }),
-  apartmentNumber: Form.createFormField({
-    value: get(props, 'item.apartmentNumber', undefined)
-  }),
-  login: Form.createFormField({
-    value: get(props, 'item.login', undefined)
-  }),
-  password: Form.createFormField({
-    value: get(props, 'item.password', undefined)
-  }),
-  hwIpAddress: Form.createFormField({
-    value: get(props, 'item.hwIpAddress', undefined)
-  }),
-  hwPort: Form.createFormField({
-    value: get(props, 'item.hwPort', undefined)
-  }),
-  balance: Form.createFormField({
-    value: get(props, 'item.balance', undefined)
-  }),
-  credit: Form.createFormField({
-    value: get(props, 'item.credit', undefined)
-  }),
-  status: Form.createFormField({
-    value: get(props, 'item.status', undefined)
-  }),
-  isActive: Form.createFormField({
-    value: get(props, 'item.isActive', undefined)
-  }),
-  passportData: Form.createFormField({
-    value: get(props, 'item.passportData', undefined)
-  }),
-  phoneNumber: Form.createFormField({
-    value: get(props, 'item.phoneNumber', undefined)
-  }),
-  house: Form.createFormField({
-    value: get(props, 'item.house.address')
-      ? {
-          key: get(props, 'item.house.id', undefined),
-          label: `${get(props, 'item.house.address')}`
-        }
-      : undefined
-  }),
-  greyAddress: Form.createFormField({
-    value: get(props, 'item.greyAddress.id')
-      ? {
-          key: get(props, 'item.greyAddress.id', undefined),
-          label: `${get(props, 'item.greyAddress.address')}`
-        }
-      : undefined
-  }),
-  whiteAddress: Form.createFormField({
-    value: get(props, 'item.whiteAddress.id')
-      ? {
-          key: get(props, 'item.whiteAddress.id', undefined),
-          label: `${get(props, 'item.whiteAddress.address')}`
-        }
-      : undefined
-  }),
-  tariffs: Form.createFormField({
-    value: get(props, 'item.tariffs')
-      ? map(get(props, 'item.tariffs', []), (tariff: ITariff) => ({
-          key: get(tariff, 'id', undefined),
-          label: get(tariff, 'name', undefined)
-        }))
-      : undefined
-  }),
-  comment: Form.createFormField({
-    value: get(props, 'item.comment', undefined)
-  }),
-  creditDate: Form.createFormField({
-    value: [
-      get(props, 'item.creditValidFrom', undefined)
-        ? moment(get(props, 'item.creditValidFrom', undefined))
-        : undefined,
-      get(props, 'item.creditValidTo', undefined)
-        ? moment(get(props, 'item.creditValidTo', undefined))
-        : undefined
-    ]
-  }),
-  macAddress: Form.createFormField({
-    value: get(props, 'item.macAddress', undefined)
-  })
-}))
-
-export default withRouter(
-  connect<any, any, any, any>((state: IStore) => ({ ...state[pageName] }))(
-    EditModalForm
-  )
-)
+export default connect((state: IStore) => state[pageName])(EditModal)

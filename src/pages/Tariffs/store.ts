@@ -1,7 +1,6 @@
 import { IAction, Payload } from '../../interfaces'
 import { getActions } from '../../utils/helpers'
 import { notification } from 'antd'
-import { createBrowserHistory } from 'history'
 import { pageName, actionPrefix, IPageStore, IItem } from './constants'
 
 export interface IActions<T> {
@@ -103,7 +102,7 @@ export const reducer: (
       }
 
     case actionNames.getItemFailed:
-      createBrowserHistory().push(`/${pageName}`)
+      queueMicrotask(() => window.location.replace('/' + pageName))
       return {
         ...state,
         item: undefined
