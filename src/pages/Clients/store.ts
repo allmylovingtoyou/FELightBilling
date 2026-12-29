@@ -132,6 +132,7 @@ export const reducer: (
     case actionNames.setFilter:
       return {
         ...state,
+        page: 1,
         filter: { ...state.filter, ...action.payload }
       }
 

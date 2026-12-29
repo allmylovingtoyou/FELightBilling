@@ -7,21 +7,23 @@ import { pageName } from './constants'
 
 export default {
   *sagas() {
-    yield takeEvery(actionNames.getList, getList)
+    // A table change and the new filter can trigger overlapping requests.
+    yield takeLatest([
+      actionNames.getList,
+      actionNames.saveItemSucceed,
+      actionNames.removeItemSucceed,
+      actionNames.setPage,
+      actionNames.setPageSize,
+      actionNames.setFilter,
+      actionNames.setSort,
+      actionNames.addPaymentSucceed
+    ], getList)
     yield takeEvery(actionNames.saveItem, saveItem)
-    yield takeEvery(actionNames.saveItemSucceed, getList)
     yield takeEvery(actionNames.getItem, getItem)
     yield takeEvery(actionNames.removeItem, removeItem)
     yield takeEvery(actionNames.getHouses, getHouses)
     yield takeEvery(actionNames.getTariffs, getTariffs)
     yield takeEvery(actionNames.addPayment, addPayment)
-
-    yield takeLatest(actionNames.removeItemSucceed, getList)
-    yield takeLatest(actionNames.setPage, getList)
-    yield takeLatest(actionNames.setPageSize, getList)
-    yield takeLatest(actionNames.setFilter, getList)
-    yield takeLatest(actionNames.setSort, getList)
-    yield takeLatest(actionNames.addPaymentSucceed, getList)
   }
 }
 

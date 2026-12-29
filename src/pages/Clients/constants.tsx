@@ -42,7 +42,8 @@ export const getColumns = ({
     title: title('Адрес'),
     dataIndex: 'compositeAddress',
     width: '20%',
-    render
+    render,
+    ...getColumnSearchProps('compositeAddress', handleSearch)
   },
   {
     title: title('Баланс'),
