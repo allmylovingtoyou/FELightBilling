@@ -1,3 +1,5 @@
+import { CopyOutlined } from '@ant-design/icons'
+import { diagnostics, subscriberAddress } from './diagnostics'
 import { useState } from 'react'
 import { Alert, Button, Checkbox, DatePicker, Descriptions, Flex, InputNumber, Modal, Radio, Typography, message } from 'antd'
 import dayjs, { Dayjs } from 'dayjs'
@@ -6,7 +8,7 @@ import http from '../../utils/http'
 import { Entry, money, when } from './History'
 
 function copy(value?:string) {
-  return value ? <Typography.Text copyable={{text:value.trim()}} style={{fontFamily:'monospace'}}>{value}</Typography.Text> : '—'
+  return value ? <Typography.Text copyable={{text:value.trim()}}>{value}</Typography.Text> : '—'
 }
 
 type Props = {item:IClient; events:Entry[]; disabled:boolean; refresh:()=>void}
@@ -26,9 +28,19 @@ export default function Overview({item:c,events,disabled,refresh}:Props) {
   const promise = dialog==='promise'
   const manual = promise && mode==='manual'
   const dateNeeded = dialog==='pause' || manual
-  const house = c.house
-  const address = [house?.address,house?.number,house?.additionalNumber,house?.porch,
-    c.apartmentNumber && 'кв. '+c.apartmentNumber].filter(Boolean).join(' ')
+  const address = subscriberAddress(c)
+  async function copyDiagnostics() {
+    const text = diagnostics(c, window.location.origin)
+    try {
+      await navigator.clipboard.writeText(text)
+      toast.success('Данные для диагностики скопированы')
+    } catch {
+      Modal.info({
+        title: 'Скопируйте данные вручную',
+        content: <div style={{whiteSpace:'pre-wrap', userSelect:'all'}}>{text}</div>
+      })
+    }
+  }
   function open(action:Action) {
     setDialog(action)
     setMode(c.balance<0?'day':'manual')
@@ -63,6 +75,7 @@ export default function Overview({item:c,events,disabled,refresh}:Props) {
     ]}/>
     {resume && <Alert type="warning" showIcon title={'Временная блокировка до '+when(resume)}/>}
     <Flex wrap gap={10}>
+      <Button icon={<CopyOutlined />} onClick={copyDiagnostics}>Скопировать для диагностики</Button>
       <Button type="primary" disabled={disabled} onClick={()=>open('promise')}>Обещанный платёж</Button>
       {c.isActive && <Button disabled={disabled} onClick={()=>open('pause')}>Временно заблокировать</Button>}
       {resume && <>
