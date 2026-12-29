@@ -62,7 +62,7 @@ function Page(props: IPageStore & DispatchProp) {
         onChange={handlers.handleTableChange}
       />
 
-      {id && <EditModal />}
+      {id && <EditModal key={id} />}
       {showAddPaymentModal && (
         <AddPaymentModal
           client={row}

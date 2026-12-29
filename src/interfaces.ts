@@ -62,6 +62,14 @@ export interface ISubnet {
 }
 
 export interface IClient {
+  version: number
+  fullName: string
+  credit: number
+  macAddress?: string
+  phoneNumber?: string
+  hwIpAddress?: string
+  hwPort?: string
+  apartmentNumber?: string
   houseId?: number
   house?: IHouse
   greyAddress?: IGreyAddress
