@@ -1,3 +1,4 @@
+import IpAddresses from './pages/IpAddresses'
 import { Routes, Route, Navigate } from 'react-router'
 import Houses from './pages/Houses'
 import Tariffs from './pages/Tariffs'
@@ -15,6 +16,7 @@ export default function AppRoutes() {
       <Route path="/services/:id?" element={<Services />} />
       <Route path="/clients/:id?" element={<Clients />} />
       <Route path="/payments" element={<Payments />} />
+      <Route path="/ip-addresses" element={<IpAddresses />} />
       <Route path="/accruals" element={<Accruals />} />
       <Route path="*" element={<h3>Страница не найдена</h3>} />
     </Routes>

@@ -9,7 +9,10 @@ const items = [
     {key: '/clients', label: 'Клиенты'}
   ]},
   { type: 'group' as const, label: 'Отчёты', children: [{key: '/payments', label: 'Платежи'}] },
-  { type: 'group' as const, label: 'Администрирование', children: [{key: '/accruals', label: 'Начисления'}] }
+  { type: 'group' as const, label: 'Администрирование', children: [
+    {key: '/accruals', label: 'Начисления'},
+    {key: '/ip-addresses', label: 'IP-адреса'}
+  ] }
 ]
 
 export default function Navigation() {

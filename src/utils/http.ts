@@ -9,6 +9,10 @@ async function request(method: string, url: string, data?: unknown) {
     },
     body: JSON.stringify(data)
   })
+  if (response.status === 409) {
+    const error = await response.json().catch(() => null)
+    throw new Error(error?.message ?? 'Данные изменились. Обновите страницу.')
+  }
   if (!response.ok) throw new Error('HTTP ' + response.status)
   const text = await response.text()
   return { data: text ? JSON.parse(text) : null, status: response.status }
